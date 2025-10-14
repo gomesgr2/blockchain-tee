@@ -3,7 +3,6 @@ resource "aws_key_pair" "ssh_key" {
   public_key = var.public_key_ssh
 }
 
-
 resource "aws_instance" "ec2_instance_blockchain" {
   ami           = "ami-0c55b159cbfafe1f0"  # Amazon Linux 2
   instance_type = "t3.micro"  # AWS Free Tier eligible instance type
