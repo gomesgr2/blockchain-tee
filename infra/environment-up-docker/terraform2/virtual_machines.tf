@@ -3,8 +3,17 @@ resource "aws_key_pair" "ssh_key" {
   public_key = var.public_key_ssh
 }
 
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"] # Canonical
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd/ubuntu-focal-20.04-amd64-server-*"]
+  }
+}
+
 resource "aws_instance" "ec2_instance_blockchain" {
-  ami           = "ami-0c55b159cbfafe1f0"  # Amazon Linux 2
+  ami           = data.aws_ami.ubuntu.id
   instance_type = "t3.micro"  # AWS Free Tier eligible instance type
   key_name      = aws_key_pair.ssh_key.key_name
 
@@ -15,13 +24,21 @@ resource "aws_instance" "ec2_instance_blockchain" {
 
   user_data = <<-USERDATA
               #!/bin/bash
-              sudo apt-get update
-              sudo apt-get install -y docker.io
-              sudo docker pull ${var.dockerhub_image_blockchain}
-              sudo docker run --name ganache -d -p 8545:8545 ${var.dockerhub_image_blockchain}
+              set -e
+              if ! command -v docker >/dev/null 2>&1; then
+                apt-get update
+                apt-get install -y docker.io
+              fi
+              docker pull ${var.dockerhub_image_blockchain}
+              if [ $(docker ps -a --format '{{.Names}}' | grep -c '^ganache$') -eq 0 ]; then
+                docker run --name ganache -d -p 8545:8545 ${var.dockerhub_image_blockchain}
+              else
+                docker restart ganache || docker start ganache
+              fi
               USERDATA
 
   tags = {
     Name = "${var.prefix}-ec2-blockchain"
+  Role = "ganache-consensus"
   }
 }

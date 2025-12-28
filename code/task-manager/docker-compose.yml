@@ -1,0 +1,39 @@
+version: '3.8'
+services:
+  task-manager:
+    build: .
+    ports:
+      - '8000:8000'
+    env_file: .env
+    environment:
+      - TEE_ENDPOINTS=${TEE_ENDPOINTS}
+      - GANACHE_RPC=${GANACHE_RPC}
+      - CONTRACT_ADDR=${CONTRACT_ADDR}
+      - CONTRACT_ABI=${CONTRACT_ABI}
+      - ACCOUNT_INDEX=${ACCOUNT_INDEX}
+      - QUEUE_MAX=${QUEUE_MAX}
+      - POLL_INTERVAL=${POLL_INTERVAL}
+      - REDIRECT_ON_FULL=${REDIRECT_ON_FULL}
+      - BLOCKCHAIN_SUBMIT_URL=${BLOCKCHAIN_SUBMIT_URL}
+    volumes:
+      - ./src:/app/src
+
+  ganache:
+    image: yanalmeida91/ganache-smart-contract:latest
+    ports:
+      - '8545:8545'
+    environment:
+      - MNEMONIC=${MNEMONIC}
+    # opcional: persistência de dados
+    volumes:
+      - ganache-data:/data
+
+  tee-mock:
+    build: ./tee-mock
+    ports:
+      - '9090:9090'
+    environment:
+      - LISTEN_PORT=9090
+
+volumes:
+  ganache-data:

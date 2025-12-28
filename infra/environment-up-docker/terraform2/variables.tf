@@ -6,6 +6,11 @@ variable "location" {
   description = "Azure region for deployment."
 }
 
+variable "task_manager_size" {
+  description = "VM size for task managers"
+  default     = "Standard_D2s_v3"
+}
+
 variable "resource_group_name" {
   description = "Resource group name"
   default     = "pgc-resources"
@@ -52,7 +57,8 @@ variable "contract_address" {
 
 variable "number_machines" {
     description = "Numero de maquinas a criar"
-    default     = 1
+  # Default to 3 TEEs: two in region1 and one in region2
+  default     = 3
 }
 
 variable "enclave_key_path" {
@@ -66,6 +72,14 @@ variable "manifest_path" {
 variable "generate_public_ip" {
   description = "Se deve ou não gerar ip publico para as máquinas"
   type        = list(bool)
+  default     = [false, false, false]
+}
+
+# By default, generate public IPs for the blockchain EC2 and Task Managers only.
+variable "generate_public_ip_defaults" {
+  description = "Helper default list for public IP generation per machine index. Override in root module if needed."
+  type        = list(bool)
+  default     = [false, false, false]
 }
 
 variable "number_untrusted_containers" {
@@ -73,15 +87,47 @@ variable "number_untrusted_containers" {
   type        = number
 }
 
+# Task Managers: we want two Task Managers (one per region) by default
+variable "task_manager_count" {
+  description = "Number of Task Manager VMs to create (one per region by default)."
+  type        = number
+  default     = 2
+}
+
+variable "task_manager_location_list" {
+  description = "Default locations for the two task managers (region1 and region2)."
+  type        = list(string)
+  default     = ["eastus2", "westus2"]
+}
+
+# By default, map machine locations so that first two machines are in region1 and the third in region2
+variable "location_list" {
+  description = "Optional list of Azure regions per machine. If provided, its length should match number_machines and each entry will set the VM location for that machine."
+  type        = list(string)
+  default     = ["eastus2", "eastus2", "westus2"]
+}
+
+variable "allowed_ssh_cidrs" {
+  description = "List of CIDRs allowed for SSH (22) to AWS instances. If empty, defaults to 0.0.0.0/0 (not recommended)."
+  type        = list(string)
+  default     = []
+}
+
+variable "allow_8545_from" {
+  description = "List of CIDRs allowed to access Ganache RPC on port 8545. If empty, defaults to 0.0.0.0/0 (not recommended)."
+  type        = list(string)
+  default     = []
+}
+
 
 variable "aws_region" {
   description = "AWS region for deployment."
-  default     = "us-east-2"
+  default     = "us-east-1"
 }
 
 variable "aws_availability_zone" {
   description = "AWS availability zone for subnet."
-  default     = "us-east-2a"
+  default     = "us-east-1a"
 }
 
 variable "dockerhub_image_blockchain" {
